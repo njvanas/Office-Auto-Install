@@ -567,6 +567,28 @@ function Save-M365AppsOfficeDeploymentTool {
     if (-not (Test-Path -LiteralPath $DestinationPath) -or ((Get-Item -LiteralPath $DestinationPath).Length -lt 100KB)) {
         throw 'setup.exe is missing or too small; download from Microsoft may have failed.'
     }
+    Assert-M365AppsOdtSignature -Path $DestinationPath
+}
+
+function Assert-M365AppsOdtSignature {
+    <#
+    .SYNOPSIS
+        Throws unless the file has a valid Authenticode signature from Microsoft Corporation.
+    .DESCRIPTION
+        Run on setup.exe before it is executed. A size check alone would accept any file the CDN,
+        a proxy or a tampered DNS answer hands back. Deletes the file when the check fails.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+    $sig = Get-AuthenticodeSignature -LiteralPath $Path
+    $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
+    if ($sig.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or $subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw "setup.exe failed signature verification (status: $($sig.Status); signer: '$subject'). The file was deleted and will not be run."
+    }
 }
 
 function Get-M365AppsOdtConfigurationDocumentationUri {

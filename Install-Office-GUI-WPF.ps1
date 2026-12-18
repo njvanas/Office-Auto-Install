@@ -109,12 +109,10 @@ try {
 $fluentThemeAvailable = $false
 # UI uses embedded site-themed brushes/styles (matches index.html)
 
-# ==== EXECUTION POLICY FIX ====
+# ==== EXECUTION POLICY ====
+# Process scope only: never leave a persistent policy change behind on a client machine.
 try {
-    $currentPolicy = Get-ExecutionPolicy -Scope CurrentUser
-    if ($currentPolicy -eq 'Restricted' -or $currentPolicy -eq 'AllSigned') {
-        Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force -ErrorAction SilentlyContinue
-    }
+    Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force -ErrorAction SilentlyContinue
 } catch { }
 
 # ==== ADMIN CHECK ====
@@ -2107,6 +2105,8 @@ function Download-ODT {
         if (-not (Test-Path -LiteralPath $output) -or ((Get-Item -LiteralPath $output).Length -lt 100000)) {
             throw 'Download incomplete.'
         }
+        Assert-M365AppsOdtSignature -Path $output
+        Log 'ODT signature verified (Microsoft Corporation).'
         Update-Status "Download completed." 85
         Log 'ODT saved.'
         Start-Sleep -Seconds 1
