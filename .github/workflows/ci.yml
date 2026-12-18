@@ -1,0 +1,37 @@
+# Quality gate for every change. Runs on pull requests into dev (QA) and main (production),
+# and on pushes to both. Nothing here publishes anything.
+name: CI
+
+on:
+  pull_request:
+    branches: [ dev, main ]
+  push:
+    branches: [ dev, main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse every script
+        shell: pwsh
+        run: ./tests/Test-Parse.ps1
+
+      - name: PSScriptAnalyzer (errors fail the build)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -SkipPublisherCheck
+          $results = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error, Warning
+          $results | Format-Table -AutoSize RuleName, Severity, ScriptName, Line, Message | Out-String -Width 300 | Write-Host
+          $errors = @($results | Where-Object Severity -eq 'Error')
+          if ($errors.Count -gt 0) { throw "$($errors.Count) PSScriptAnalyzer error(s)." }
+
+      - name: ODT signature check against the real Microsoft download
+        shell: powershell
+        run: ./tests/Test-OdtSignature.ps1

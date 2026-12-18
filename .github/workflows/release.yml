@@ -1,4 +1,5 @@
 # Publishes a GitHub Release when you push a version tag (semantic version: v1.2.3).
+# Tag only commits that are on main, after they passed QA on dev.
 # Example: git tag -a v1.2.3 -m "Release" && git push origin v1.2.3
 name: Release
 
@@ -25,6 +26,16 @@ jobs:
       - name: Build release packages
         run: bash .github/scripts/build-release-assets.sh "$VERSION"
 
+      - name: Write SHA256SUMS
+        run: |
+          sha256sum \
+            "Office-Auto-Installer-GUI-${VERSION}.zip" \
+            "Office-Auto-Installer-Console-${VERSION}.zip" \
+            "Office-Auto-Installer-Complete-${VERSION}.zip" \
+            office.ps1 Install-Office.ps1 Install-Office-GUI-WPF.ps1 \
+            M365AppsCore.ps1 Deploy-Microsoft365Apps.ps1 > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -37,5 +48,8 @@ jobs:
             office.ps1
             Install-Office.ps1
             Install-Office-GUI-WPF.ps1
+            M365AppsCore.ps1
+            Deploy-Microsoft365Apps.ps1
+            SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

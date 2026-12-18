@@ -148,9 +148,30 @@ Deployments that include **Visio and/or Project** (volume) cannot use **en-gb**,
 
 3. **Microsoft setup (`setup.exe`)** — Other “language not available” messages come from **Microsoft’s CDN** for your **product/channel** combo. See [Overview of deploying languages for Microsoft 365 Apps](https://learn.microsoft.com/deployoffice/overview-deploying-languages-microsoft-365-apps).
 
+## Branches and testing before release
+
+| Branch | Role | Who runs it |
+|--------|------|-------------|
+| `dev`  | QA. All changes land here first through a pull request. | Test machines only |
+| `main` | Production. GitHub Pages and the one-liner serve from here. | Everyone |
+
+1. Branch from `dev`, open a pull request into `dev`. CI (`.github/workflows/ci.yml`) parses every script, runs PSScriptAnalyzer and checks the ODT signature verification against the real Microsoft download.
+2. After merging into `dev`, test on a disposable Windows VM (Hyper-V checkpoint or Windows Sandbox) **as Administrator**, pointing the bootstrap at `dev`:
+   ```powershell
+   $env:OFFICE_AUTO_INSTALL_BRANCH = "dev"
+   irm "https://raw.githubusercontent.com/njvanas/Office-Auto-Install/dev/office.ps1" | iex
+   ```
+   Minimum test pass: GUI install, `console` mode install, `deploy` mode with `EnterpriseVDI`, and `-Uninstall`. Check Word opens and activation state is what you expect.
+3. When QA passes, open a pull request from `dev` into `main`. Merging it publishes to Pages.
+4. Optionally tag the merge commit on `main` (`v1.2.3`) to cut a release with `SHA256SUMS`.
+
+Never push straight to `main`: protect it in **Settings > Rules > Rulesets** with "Require a pull request" and "Require status checks: CI".
+
 ## Safety
 
 Uses **Microsoft’s** supported installation mechanisms only. **No** licensing bypass. **Use at your own risk.**
+
+The Office Deployment Tool (`setup.exe`) is checked before it runs: it must carry a valid Authenticode signature from Microsoft Corporation, otherwise it is deleted and the install stops. Each tagged release publishes `SHA256SUMS` for its scripts and packages.
 
 ## License
 
