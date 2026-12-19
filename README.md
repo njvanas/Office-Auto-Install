@@ -156,7 +156,7 @@ Deployments that include **Visio and/or Project** (volume) cannot use **en-gb**,
 | `main` | Production. GitHub Pages and the one-liner serve from here. | Everyone |
 
 1. Branch from `dev`, open a pull request into `dev`. CI (`.github/workflows/ci.yml`) parses every script, runs PSScriptAnalyzer and checks the ODT signature verification against the real Microsoft download.
-2. After merging into `dev`, test on a disposable Windows VM (Hyper-V checkpoint or Windows Sandbox) **as Administrator**, pointing the bootstrap at `dev`:
+2. After merging into `dev`, test on a disposable Hyper-V VM (restore a checkpoint afterwards) **as Administrator**, pointing the bootstrap at `dev`. Windows Sandbox is only good for a smoke test: the Software Protection service (`sppsvc`) cannot start there, so Office files install but setup.exe always ends with exit code 17002 at the licensing step.
    ```powershell
    $env:OFFICE_AUTO_INSTALL_BRANCH = "dev"
    irm "https://raw.githubusercontent.com/njvanas/Office-Auto-Install/dev/office.ps1" | iex
